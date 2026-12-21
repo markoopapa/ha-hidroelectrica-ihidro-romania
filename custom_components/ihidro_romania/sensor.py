@@ -204,11 +204,16 @@ class IhidroMonthlyConsumptionSensor(IhidroBaseSensor):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         consumption = self.account_data.get("consumption", {})
-        return {
+        attrs: dict[str, Any] = {
             "latest_label": consumption.get("latest_label"),
             "annual_total": consumption.get("annual_total"),
             "months": consumption.get("months", []),
         }
+        if consumption.get("last_interval_kwh") is not None:
+            attrs["last_interval_kwh"] = consumption.get("last_interval_kwh")
+        if consumption.get("last_interval_days") is not None:
+            attrs["last_interval_days"] = consumption.get("last_interval_days")
+        return attrs
 
 
 class IhidroReadingWindowSensor(IhidroBaseSensor):

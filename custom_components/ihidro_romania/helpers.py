@@ -280,83 +280,42 @@ def extract_monthly_consumption(
     usage_response: dict[str, Any] | None,
     meter_read_history: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Extract monthly consumption breakdown, latest month, and annual total."""
-    preferred_keys = (
-        "UsageValue",
-        "ActualUsage",
-        "TotalUsage",
-        "UsageKWh",
-        "ActiveUsage",
-        "Usage",
-        "Consumption",
-        "usage",
-        "KWH",
-        "kwh",
-    )
-    fallback_substrings = ("kwh", "usage", "cons", "energy")
-    excluded_substrings = ("amount", "cost", "bill", "ron", "lei", "price")
+    """Extract genuine monthly electricity consumption in kWh.
 
-    months: list[dict[str, Any]] = []
+    Priority:
+    1. Smart-meter current cycle data from ``getTentativeData[0].SoFar``.
+    2. Real consumption intervals derived from consecutive ``1.8.0`` readings
+       in ``meter_read_history`` (normalized to 30 days when interval is
+       outside 20–40 days).
+
+    Note: ``objUsageGenerationResultSetTwo`` is intentionally NOT used because
+    the Hidroelectrica SEW API populates ``UsageValue`` with RON invoice
+    amounts rather than kWh.
+    """
     tentative_first: dict[str, Any] | None = None
     data = get_data_dict(usage_response)
     if data:
-        rows = data.get("objUsageGenerationResultSetTwo")
-        if isinstance(rows, list):
-            for row in rows:
-                if not isinstance(row, dict):
-                    continue
-                label = (
-                    row.get("Month")
-                    or row.get("UsageMonth")
-                    or row.get("month")
-                    or row.get("Label")
-                    or row.get("Date")
-                )
-                raw_val: Any = None
-                for key in preferred_keys:
-                    if row.get(key) is not None:
-                        raw_val = row.get(key)
-                        break
-                if raw_val is None:
-                    for key, val in row.items():
-                        key_lower = str(key).lower()
-                        if val is None:
-                            continue
-                        if any(ex in key_lower for ex in excluded_substrings):
-                            continue
-                        if any(sub in key_lower for sub in fallback_substrings):
-                            parsed = safe_float(val, default=-1.0)
-                            if parsed >= 0:
-                                raw_val = val
-                                break
-                value = safe_float(raw_val)
-                months.append({"label": str(label or ""), "kwh": round(value, 2)})
-
         tentative = data.get("getTentativeData")
         if isinstance(tentative, list) and tentative and isinstance(tentative[0], dict):
             tentative_first = tentative[0]
 
-    annual_total = round(sum(item["kwh"] for item in months), 2)
-    latest_item = None
-    for item in reversed(months):
-        if item["kwh"] > 0:
-            latest_item = item
-            break
-    if latest_item is None and months:
-        latest_item = months[-1]
+    latest_val: float | None = None
+    latest_label: str | None = None
+    last_interval_kwh: float | None = None
+    last_interval_days: int | None = None
+    annual_total = 0.0
+    months: list[dict[str, Any]] = []
 
-    latest_val = latest_item["kwh"] if latest_item else None
-    latest_label = latest_item["label"] if latest_item else None
-
-    if (latest_val is None or latest_val == 0.0) and isinstance(tentative_first, dict):
+    # Priority 1: smart-meter SoFar kWh
+    if isinstance(tentative_first, dict):
         so_far = safe_float(tentative_first.get("SoFar"), default=-1.0)
         if so_far > 0:
             latest_val = round(so_far, 2)
             latest_label = str(tentative_first.get("UsageCycle") or "")
 
-    # Fallback: derive latest consumption delta from 1.8.0 meter_read_history
-    if (latest_val is None or latest_val == 0.0) and meter_read_history:
-        dated_reads: list[tuple[datetime, float, str]] = []
+    # Priority 2: derive intervals from 1.8.0 meter_read_history
+    if meter_read_history:
+        dated_reads: list[tuple[datetime, float]] = []
         for entry in get_data_list(meter_read_history):
             reg = str(entry.get("Registers") or entry.get("Register") or "")
             if reg and reg != "1.8.0":
@@ -364,20 +323,51 @@ def extract_monthly_consumption(
             dt = parse_date(entry.get("Date"))
             idx = safe_float(entry.get("Index") or entry.get("MeterReading"))
             if dt is not None and idx > 0:
-                dated_reads.append((dt, idx, str(entry.get("Date") or "")))
+                dated_reads.append((dt, idx))
         dated_reads.sort(key=lambda item: item[0])
-        for i in range(len(dated_reads) - 1, 0, -1):
-            curr_dt, curr_idx, curr_raw = dated_reads[i]
-            prev_dt, prev_idx, _ = dated_reads[i - 1]
+
+        intervals: list[tuple[datetime, datetime, float, int]] = []
+        for i in range(1, len(dated_reads)):
+            prev_dt, prev_idx = dated_reads[i - 1]
+            curr_dt, curr_idx = dated_reads[i]
             delta = curr_idx - prev_idx
-            if delta > 0:
+            days = (curr_dt.date() - prev_dt.date()).days
+            if delta > 0 and days > 0:
+                intervals.append((prev_dt, curr_dt, delta, days))
+
+        cutoff = datetime.now().date()
+        annual_total = round(
+            sum(
+                delta
+                for _, curr_dt, delta, _ in intervals
+                if (cutoff - curr_dt.date()).days <= 365
+            ),
+            2,
+        )
+        months = [
+            {
+                "label": f"{prev_dt.strftime('%d.%m.%Y')} - {curr_dt.strftime('%d.%m.%Y')}",
+                "kwh": round(delta, 2),
+                "days": days,
+            }
+            for prev_dt, curr_dt, delta, days in intervals
+        ]
+
+        if intervals and (latest_val is None or latest_val == 0.0):
+            prev_dt, curr_dt, delta, days = intervals[-1]
+            last_interval_kwh = round(delta, 2)
+            last_interval_days = days
+            if 20 <= days <= 40:
                 latest_val = round(delta, 2)
-                latest_label = f"{prev_dt.strftime('%d.%m.%Y')} - {curr_dt.strftime('%d.%m.%Y')}"
-                break
+            else:
+                latest_val = round(delta * 30.0 / days, 2)
+            latest_label = f"{prev_dt.strftime('%d.%m.%Y')} - {curr_dt.strftime('%d.%m.%Y')}"
 
     return {
         "latest": latest_val,
         "latest_label": latest_label,
+        "last_interval_kwh": last_interval_kwh,
+        "last_interval_days": last_interval_days,
         "annual_total": annual_total,
         "months": months,
         "tentative": tentative_first,
