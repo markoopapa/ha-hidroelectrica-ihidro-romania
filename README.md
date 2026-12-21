@@ -1,14 +1,10 @@
-# Hidroelectrica / iHidro Romania — Home Assistant Integration
+# Hidroelectrica / iHidro România — Integrare Home Assistant
 
 Integrare Home Assistant gratuită, open-source (licență MIT), pentru monitorizarea conturilor **Hidroelectrica România** prin platforma oficială **iHidro** (`hidroelectrica-svc.smartcmobile.com`).
 
-Ingyenes, nyílt forráskódú (MIT licenc) Home Assistant integráció a **Hidroelectrica România / iHidro** fiókok figyeléséhez és óraállás-beküldéséhez.
+## Funcționalități
 
-Free, open-source (MIT-licensed) Home Assistant custom integration for **Hidroelectrica Romania / iHidro** accounts, built following the same structure as `termoficare_oradea`.
-
-## Funcționalități / Funkciók / Features
-
-- **Autentificare & refresh automat** (API oficial iHidro SEW: `GetId` → `ValidateUserLogin` → `GetUserSetting`), cu re-autentificare automată la HTTP 401.
+- **Autentificare și actualizare automată** prin API-ul oficial iHidro (`GetId` → `ValidateUserLogin` → `GetUserSetting`), cu re-autentificare automată la HTTP 401.
 - **Suport multi-contract (UAN / POD)** — câte un dispozitiv separat în Home Assistant pentru fiecare loc de consum.
 - **Senzori per contract (`sensor`)**:
   - `Sold curent` (`RON`, `MONETARY`) — soldul de plată / status (`Da`, `Nu`, `Credit`), scadență, număr factură, număr plăți.
@@ -31,13 +27,13 @@ Free, open-source (MIT-licensed) Home Assistant custom integration for **Hidroel
   - `uan` *(opțional)*: numărul contului de utilitate (dacă lipsește, se folosește primul cont).
   - `register` *(opțional, implicit `"1.8.0"`)*: registrul contorului.
 
-## Instalare / Telepítés / Installation
+## Instalare
 
 ### HACS (recomandat)
-1. Deschide **HACS → Integrations → ⋮ → Custom repositories**.
-2. Adaugă URL-ul repository-ului tău (`https://github.com/markoopapa/ha-hidroelectrica-ihidro-romania`) cu categoria **Integration**.
-3. Instalează **Hidroelectrica / iHidro Romania** și repornește Home Assistant.
-4. Adaugă integrarea din **Settings → Devices & Services → Add Integration → Hidroelectrica / iHidro Romania**.
+1. Deschide **HACS → Integrări → ⋮ → Repozitorii personalizate**.
+2. Adaugă URL-ul repository-ului (`https://github.com/markoopapa/ha-hidroelectrica-ihidro-romania`) cu categoria **Integrare**.
+3. Descarcă **Hidroelectrica / iHidro Romania** și repornește Home Assistant.
+4. Adaugă integrarea din **Setări → Dispozitive și servicii → Adaugă integrare → Hidroelectrica / iHidro Romania**.
 
 ### Manual
 Copiază folderul `custom_components/ihidro_romania` în `/config/custom_components/ihidro_romania` și repornește Home Assistant.

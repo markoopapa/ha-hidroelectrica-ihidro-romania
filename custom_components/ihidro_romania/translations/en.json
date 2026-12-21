@@ -3,37 +3,37 @@
     "step": {
       "user": {
         "title": "Hidroelectrica / iHidro Romania",
-        "description": "Enter your iHidro (Hidroelectrica Romania) account credentials.",
+        "description": "Introduceți datele de conectare pentru contul dvs. iHidro (Hidroelectrica România).",
         "data": {
-          "username": "Email / Username",
-          "password": "Password",
-          "scan_interval": "Update interval (minutes)"
+          "username": "Email / Utilizator",
+          "password": "Parolă",
+          "scan_interval": "Interval actualizare (minute)"
         }
       },
       "reauth_confirm": {
-        "title": "Re-authenticate Hidroelectrica / iHidro Romania",
-        "description": "Update the password for account {username}.",
+        "title": "Re-autentificare Hidroelectrica / iHidro Romania",
+        "description": "Actualizați parola pentru contul {username}.",
         "data": {
-          "password": "Password"
+          "password": "Parolă"
         }
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect to the iHidro server.",
-      "invalid_auth": "Invalid email/username or password.",
-      "unknown": "An unexpected error occurred."
+      "cannot_connect": "Nu s-a putut stabili conexiunea cu serverul iHidro.",
+      "invalid_auth": "Email/utilizator sau parolă incorectă.",
+      "unknown": "A apărut o eroare neașteptată."
     },
     "abort": {
-      "already_configured": "This Hidroelectrica / iHidro account is already configured.",
-      "reauth_successful": "Re-authentication succeeded."
+      "already_configured": "Acest cont Hidroelectrica / iHidro este deja configurat.",
+      "reauth_successful": "Re-autentificarea a reușit."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Hidroelectrica / iHidro Romania Options",
+        "title": "Opțiuni Hidroelectrica / iHidro Romania",
         "data": {
-          "scan_interval": "Update interval (minutes)"
+          "scan_interval": "Interval actualizare (minute)"
         }
       }
     }
