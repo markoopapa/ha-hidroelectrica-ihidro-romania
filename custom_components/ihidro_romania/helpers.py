@@ -264,6 +264,17 @@ def get_meter_index_cascading(
     return None, "none"
 
 
+def sort_by_date_desc(
+    items: list[dict[str, Any]], date_key: str
+) -> list[dict[str, Any]]:
+    """Return a new list sorted newest-first using the given date field."""
+    return sorted(
+        items,
+        key=lambda item: parse_date(item.get(date_key)) or datetime.min,
+        reverse=True,
+    )
+
+
 def extract_monthly_consumption(
     usage_response: dict[str, Any] | None,
 ) -> dict[str, Any]:
@@ -271,6 +282,21 @@ def extract_monthly_consumption(
     data = get_data_dict(usage_response)
     if not data:
         return {"latest": None, "latest_label": None, "annual_total": 0.0, "months": []}
+
+    preferred_keys = (
+        "UsageValue",
+        "ActualUsage",
+        "TotalUsage",
+        "UsageKWh",
+        "ActiveUsage",
+        "Usage",
+        "Consumption",
+        "Value",
+        "usage",
+        "KWH",
+        "kwh",
+    )
+    fallback_substrings = ("usage", "kwh", "cons", "val", "energy", "cant")
 
     rows = data.get("objUsageGenerationResultSetTwo")
     months: list[dict[str, Any]] = []
@@ -285,15 +311,20 @@ def extract_monthly_consumption(
                 or row.get("Label")
                 or row.get("Date")
             )
-            value = safe_float(
-                row.get("Usage")
-                if row.get("Usage") is not None
-                else row.get("Consumption")
-                if row.get("Consumption") is not None
-                else row.get("Value")
-                if row.get("Value") is not None
-                else row.get("usage")
-            )
+            raw_val: Any = None
+            for key in preferred_keys:
+                if row.get(key) is not None:
+                    raw_val = row.get(key)
+                    break
+            if raw_val is None:
+                for key, val in row.items():
+                    key_lower = str(key).lower()
+                    if val is not None and any(sub in key_lower for sub in fallback_substrings):
+                        parsed = safe_float(val, default=-1.0)
+                        if parsed >= 0:
+                            raw_val = val
+                            break
+            value = safe_float(raw_val)
             months.append({"label": str(label or ""), "kwh": round(value, 2)})
 
     annual_total = round(sum(item["kwh"] for item in months), 2)

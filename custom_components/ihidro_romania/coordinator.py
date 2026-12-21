@@ -33,6 +33,7 @@ from .helpers import (
     is_reading_window_open,
     parse_date,
     safe_float,
+    sort_by_date_desc,
     split_payments_by_channel,
 )
 
@@ -220,12 +221,37 @@ class IhidroDataUpdateCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]
             and due_date_dt.date() < datetime.now().date()
         )
 
-        invoices = get_bill_history_list(raw.get("bill_history"))[:12]
+        invoices = sort_by_date_desc(
+            get_bill_history_list(raw.get("bill_history")), "invoiceDate"
+        )[:12]
         all_payments = get_payment_list(raw.get("bill_history"))
         payments, anre_compensations = split_payments_by_channel(all_payments)
+        payments = sort_by_date_desc(payments, "paymentDate")
+        anre_compensations = sort_by_date_desc(anre_compensations, "paymentDate")
+        current_year = datetime.now().year
+        payments_total = round(
+            sum(safe_float(p.get("amount")) for p in payments), 2
+        )
+        payments_total_current_year = round(
+            sum(
+                safe_float(p.get("amount"))
+                for p in payments
+                if (p_dt := parse_date(p.get("paymentDate")))
+                and p_dt.year == current_year
+            ),
+            2,
+        )
         anre_total = round(
             sum(safe_float(p.get("amount")) for p in anre_compensations), 2
         )
+
+        invoice_date_fmt: str | None = None
+        if invoices:
+            if bill_amount == 0.0:
+                bill_amount = round(safe_float(invoices[0].get("amount")), 2)
+            if invoices[0].get("exbel"):
+                invoice_number = str(invoices[0]["exbel"])
+            invoice_date_fmt = format_date_ro(invoices[0].get("invoiceDate"))
 
         window_info = get_data_dict(raw.get("meter_window")) or {}
         window_open = is_reading_window_open(raw.get("meter_window"))
@@ -269,10 +295,13 @@ class IhidroDataUpdateCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]
                 "due_date": due_date_fmt,
                 "due_date_raw": due_date_raw,
                 "invoice_number": invoice_number,
+                "invoice_date": invoice_date_fmt,
                 "is_overdue": is_overdue,
             },
             "invoices": invoices,
             "payments": payments,
+            "payments_total": payments_total,
+            "payments_total_current_year": payments_total_current_year,
             "anre_compensations": anre_compensations,
             "anre_total": anre_total,
             "window": {

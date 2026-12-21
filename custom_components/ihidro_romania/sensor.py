@@ -105,6 +105,10 @@ class IhidroBalanceSensor(IhidroBaseSensor):
             "due_date": bill.get("due_date"),
             "invoice_number": bill.get("invoice_number"),
             "payment_count": len(payments),
+            "payments_total": self.account_data.get("payments_total", 0.0),
+            "payments_total_current_year": self.account_data.get(
+                "payments_total_current_year", 0.0
+            ),
             "payments": payments[:12],
         }
 
@@ -131,6 +135,7 @@ class IhidroLastInvoiceSensor(IhidroBaseSensor):
         bill = self.account_data.get("bill", {})
         return {
             "invoice_number": bill.get("invoice_number"),
+            "invoice_date": bill.get("invoice_date"),
             "due_date": bill.get("due_date"),
             "invoices": self.account_data.get("invoices", []),
         }
