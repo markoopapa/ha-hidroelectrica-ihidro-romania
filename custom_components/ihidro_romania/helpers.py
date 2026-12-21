@@ -58,13 +58,14 @@ def parse_date(date_str: Any) -> datetime | None:
         return None
     for fmt in (
         "%Y%m%d",
+        "%d/%m/%Y",
         "%m/%d/%Y",
         "%Y-%m-%d",
+        "%d/%m/%Y %H:%M:%S",
         "%m/%d/%Y %H:%M:%S",
         "%Y-%m-%dT%H:%M:%S",
         "%Y-%m-%dT%H:%M:%SZ",
         "%Y-%m-%d %H:%M:%S",
-        "%d/%m/%Y",
         "%d.%m.%Y",
     ):
         try:
@@ -277,12 +278,9 @@ def sort_by_date_desc(
 
 def extract_monthly_consumption(
     usage_response: dict[str, Any] | None,
+    meter_read_history: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Extract monthly consumption breakdown, latest month, and annual total."""
-    data = get_data_dict(usage_response)
-    if not data:
-        return {"latest": None, "latest_label": None, "annual_total": 0.0, "months": []}
-
     preferred_keys = (
         "UsageValue",
         "ActualUsage",
@@ -291,41 +289,52 @@ def extract_monthly_consumption(
         "ActiveUsage",
         "Usage",
         "Consumption",
-        "Value",
         "usage",
         "KWH",
         "kwh",
     )
-    fallback_substrings = ("usage", "kwh", "cons", "val", "energy", "cant")
+    fallback_substrings = ("kwh", "usage", "cons", "energy")
+    excluded_substrings = ("amount", "cost", "bill", "ron", "lei", "price")
 
-    rows = data.get("objUsageGenerationResultSetTwo")
     months: list[dict[str, Any]] = []
-    if isinstance(rows, list):
-        for row in rows:
-            if not isinstance(row, dict):
-                continue
-            label = (
-                row.get("Month")
-                or row.get("UsageMonth")
-                or row.get("month")
-                or row.get("Label")
-                or row.get("Date")
-            )
-            raw_val: Any = None
-            for key in preferred_keys:
-                if row.get(key) is not None:
-                    raw_val = row.get(key)
-                    break
-            if raw_val is None:
-                for key, val in row.items():
-                    key_lower = str(key).lower()
-                    if val is not None and any(sub in key_lower for sub in fallback_substrings):
-                        parsed = safe_float(val, default=-1.0)
-                        if parsed >= 0:
-                            raw_val = val
-                            break
-            value = safe_float(raw_val)
-            months.append({"label": str(label or ""), "kwh": round(value, 2)})
+    tentative_first: dict[str, Any] | None = None
+    data = get_data_dict(usage_response)
+    if data:
+        rows = data.get("objUsageGenerationResultSetTwo")
+        if isinstance(rows, list):
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                label = (
+                    row.get("Month")
+                    or row.get("UsageMonth")
+                    or row.get("month")
+                    or row.get("Label")
+                    or row.get("Date")
+                )
+                raw_val: Any = None
+                for key in preferred_keys:
+                    if row.get(key) is not None:
+                        raw_val = row.get(key)
+                        break
+                if raw_val is None:
+                    for key, val in row.items():
+                        key_lower = str(key).lower()
+                        if val is None:
+                            continue
+                        if any(ex in key_lower for ex in excluded_substrings):
+                            continue
+                        if any(sub in key_lower for sub in fallback_substrings):
+                            parsed = safe_float(val, default=-1.0)
+                            if parsed >= 0:
+                                raw_val = val
+                                break
+                value = safe_float(raw_val)
+                months.append({"label": str(label or ""), "kwh": round(value, 2)})
+
+        tentative = data.get("getTentativeData")
+        if isinstance(tentative, list) and tentative and isinstance(tentative[0], dict):
+            tentative_first = tentative[0]
 
     annual_total = round(sum(item["kwh"] for item in months), 2)
     latest_item = None
@@ -336,18 +345,35 @@ def extract_monthly_consumption(
     if latest_item is None and months:
         latest_item = months[-1]
 
-    tentative = data.get("getTentativeData")
-    tentative_first = (
-        tentative[0] if isinstance(tentative, list) and tentative else None
-    )
-
     latest_val = latest_item["kwh"] if latest_item else None
     latest_label = latest_item["label"] if latest_item else None
-    if latest_val is None and isinstance(tentative_first, dict):
+
+    if (latest_val is None or latest_val == 0.0) and isinstance(tentative_first, dict):
         so_far = safe_float(tentative_first.get("SoFar"), default=-1.0)
-        if so_far >= 0:
+        if so_far > 0:
             latest_val = round(so_far, 2)
             latest_label = str(tentative_first.get("UsageCycle") or "")
+
+    # Fallback: derive latest consumption delta from 1.8.0 meter_read_history
+    if (latest_val is None or latest_val == 0.0) and meter_read_history:
+        dated_reads: list[tuple[datetime, float, str]] = []
+        for entry in get_data_list(meter_read_history):
+            reg = str(entry.get("Registers") or entry.get("Register") or "")
+            if reg and reg != "1.8.0":
+                continue
+            dt = parse_date(entry.get("Date"))
+            idx = safe_float(entry.get("Index") or entry.get("MeterReading"))
+            if dt is not None and idx > 0:
+                dated_reads.append((dt, idx, str(entry.get("Date") or "")))
+        dated_reads.sort(key=lambda item: item[0])
+        for i in range(len(dated_reads) - 1, 0, -1):
+            curr_dt, curr_idx, curr_raw = dated_reads[i]
+            prev_dt, prev_idx, _ = dated_reads[i - 1]
+            delta = curr_idx - prev_idx
+            if delta > 0:
+                latest_val = round(delta, 2)
+                latest_label = f"{prev_dt.strftime('%d.%m.%Y')} - {curr_dt.strftime('%d.%m.%Y')}"
+                break
 
     return {
         "latest": latest_val,

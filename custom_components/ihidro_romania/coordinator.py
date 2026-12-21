@@ -276,7 +276,9 @@ class IhidroDataUpdateCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]
                 active_meter=active_meter,
             )
 
-        consumption = extract_monthly_consumption(raw.get("usage_generation"))
+        consumption = extract_monthly_consumption(
+            raw.get("usage_generation"), raw.get("meter_read_history")
+        )
 
         return {
             "account_info": {
