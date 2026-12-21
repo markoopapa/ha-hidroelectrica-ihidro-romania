@@ -1,0 +1,31 @@
+submit_meter_reading:
+  name: Trimite index contor
+  description: Trimite indexul de autocitire către portalul Hidroelectrica / iHidro Romania.
+  fields:
+    reading:
+      name: Index (kWh)
+      description: Valoarea indexului contorului de trimis.
+      required: true
+      example: 12345
+      selector:
+        number:
+          min: 0
+          max: 9999999
+          step: 1
+          unit_of_measurement: kWh
+          mode: box
+    uan:
+      name: UAN (opțional)
+      description: Numărul contului de utilitate (UtilityAccountNumber). Dacă lipsește, se folosește primul cont.
+      required: false
+      example: "8001258689"
+      selector:
+        text:
+    register:
+      name: Registru (opțional)
+      description: Registrul contorului (implicit 1.8.0 pentru consum).
+      required: false
+      default: "1.8.0"
+      example: "1.8.0"
+      selector:
+        text:

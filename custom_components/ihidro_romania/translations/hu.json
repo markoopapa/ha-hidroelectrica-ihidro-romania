@@ -1,0 +1,41 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hidroelectrica / iHidro Romania",
+        "description": "Adja meg az iHidro (Hidroelectrica România) fiókjának belépési adatait.",
+        "data": {
+          "username": "E-mail / Felhasználónév",
+          "password": "Jelszó",
+          "scan_interval": "Frissítési időköz (perc)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Újrahitelesítés – Hidroelectrica / iHidro Romania",
+        "description": "Frissítse a jelszót a(z) {username} fiókhoz.",
+        "data": {
+          "password": "Jelszó"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nem sikerült csatlakozni az iHidro szerverhez.",
+      "invalid_auth": "Hibás e-mail/felhasználónév vagy jelszó.",
+      "unknown": "Váratlan hiba történt."
+    },
+    "abort": {
+      "already_configured": "Ez a Hidroelectrica / iHidro fiók már hozzá van adva.",
+      "reauth_successful": "Az újrahitelesítés sikeres volt."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hidroelectrica / iHidro Romania beállítások",
+        "data": {
+          "scan_interval": "Frissítési időköz (perc)"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "domain": "ihidro_romania",
+  "name": "Hidroelectrica / iHidro Romania",
+  "codeowners": ["@markoopapa"],
+  "config_flow": true,
+  "documentation": "https://github.com/markoopapa/ha-hidroelectrica-ihidro-romania",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/markoopapa/ha-hidroelectrica-ihidro-romania/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

@@ -1,0 +1,41 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hidroelectrica / iHidro Romania",
+        "description": "Introduceți datele de conectare pentru contul dvs. iHidro (Hidroelectrica România).",
+        "data": {
+          "username": "Email / Utilizator",
+          "password": "Parolă",
+          "scan_interval": "Interval actualizare (minute)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-autentificare Hidroelectrica / iHidro Romania",
+        "description": "Actualizați parola pentru contul {username}.",
+        "data": {
+          "password": "Parolă"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nu s-a putut stabili conexiunea cu serverul iHidro.",
+      "invalid_auth": "Email/utilizator sau parolă incorectă.",
+      "unknown": "A apărut o eroare neașteptată."
+    },
+    "abort": {
+      "already_configured": "Acest cont Hidroelectrica / iHidro este deja configurat.",
+      "reauth_successful": "Re-autentificarea a reușit."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opțiuni Hidroelectrica / iHidro Romania",
+        "data": {
+          "scan_interval": "Interval actualizare (minute)"
+        }
+      }
+    }
+  }
+}
