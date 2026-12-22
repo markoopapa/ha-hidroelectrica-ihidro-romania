@@ -1,5 +1,10 @@
 # Hidroelectrica / iHidro România — Integrare Home Assistant
 
+<p align="center">
+  <img src="brand/icon@2x.png" width="140" height="140" alt="Hidroelectrica / iHidro Romania Icon"><br>
+  <img src="brand/logo.png" width="280" alt="Hidroelectrica / iHidro Romania Logo">
+</p>
+
 Integrare Home Assistant gratuită, open-source (licență MIT), pentru monitorizarea conturilor **Hidroelectrica România** prin platforma oficială **iHidro** (`hidroelectrica-svc.smartcmobile.com`).
 
 ## Funcționalități
@@ -55,6 +60,23 @@ Poți testa datele de conectare direct în afara Home Assistant:
 ```bash
 python tools/probe_ihidro.py <email_sau_utilizator> <parola>
 ```
+
+---
+
+## ☕ Susținere / Donații
+
+Dacă această integrare vă este utilă și doriți să susțineți mentenanța și dezvoltarea viitoare a proiectului, puteți oferi o cafea dezvoltatorului:
+
+<p align="center">
+  <a href="https://buymeacoffee.com/markoopapa" target="_blank">
+    <img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=☕&slug=markoopapa&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy Me A Coffee" />
+  </a>
+</p>
+
+- ☕ **Buy Me a Coffee**: [buymeacoffee.com/markoopapa](https://buymeacoffee.com/markoopapa)
+- 💳 **Revolut**: [revolut.me/szekelckwa](https://revolut.me/szekelckwa) (`@szekelckwa`)
+
+Dacă vă este de ajutor proiectul, lăsați o steluță ⭐ pe [GitHub](https://github.com/markoopapa/ha-hidroelectrica-ihidro-romania) — ajută comunitatea să descopere mai ușor integrarea!
 
 ## Licență
 
